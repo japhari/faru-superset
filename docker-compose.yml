@@ -1,0 +1,41 @@
+services:
+  superset:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: maliasili-superset:latest
+    container_name: maliasili-superset
+    ports:
+      - "8088:8088"
+    environment:
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SUPERSET_LOAD_EXAMPLES: "yes"
+      SUPERSET_SECRET_KEY: "maliasili-dashboard-secret-change"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./images/coat_of_arm.png:/app/superset/static/assets/images/coat_of_arm.png:ro
+      - ./images/coat_of_arm.png:/app/superset/static/assets/images/superset-logo-horiz.png:ro
+      - ./images/coat_of_arm.png:/app/superset/static/assets/images/superset-logo-square.png:ro
+      - ./images/coat_of_arm.png:/app/superset/static/assets/images/superset-logo-symbol.png:ro
+      - ./images/coat_of_arm.png:/app/superset/static/assets/images/favicon.png:ro
+      - superset_home:/app/superset_home
+    depends_on:
+      - redis
+      - trino
+    command: /bin/sh -c "superset db upgrade && superset fab create-admin --username admin --firstname Maliasili --lastname Admin --email admin@maliasili.local --password admin || true && superset init && /usr/bin/run-server.sh"
+
+  redis:
+    image: redis:7-alpine
+    container_name: maliasili-redis
+
+  trino:
+    image: trinodb/trino:latest
+    container_name: maliasili-trino
+    network_mode: "host"
+    volumes:
+      - ./trino/catalog/mongodb.properties:/etc/trino/catalog/mongodb.properties:ro
+
+volumes:
+  superset_home:
